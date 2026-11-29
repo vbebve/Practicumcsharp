@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using Microsoft.AspNetCore.Mvc;
 using Practicum.Interfaces;
 using Practicum.Models;
 using Practicum.DTOs;
@@ -10,17 +11,26 @@ namespace Practicum.Controllers;
 public class EventsController : ControllerBase
 {
     private readonly IEventService _eventService;
+    private readonly IBookingService _bookingService;
 
-    public EventsController(IEventService eventService)
+    public EventsController(
+        IEventService eventService,
+        IBookingService bookingService)
     {
         _eventService = eventService;
+        _bookingService = bookingService;
     }
 
     // GET /events
     [HttpGet]
-    public IActionResult GetAll([FromQuery] string? title, [FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] int page = 1, [FromQuery] int pageSize = 10) 
+    public IActionResult GetAll(
+        [FromQuery] string? title,
+        [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10)
     {
-        var result = _eventService.GetAll(title, from, to, page, pageSize );
+        var result = _eventService.GetAll(title, from, to, page, pageSize);
         return Ok(result);
     }
 
@@ -35,7 +45,7 @@ public class EventsController : ControllerBase
 
         return Ok(eventItem);
     }
-        
+
     // POST /events
     [HttpPost]
     public IActionResult Create([FromBody] CreateEventDto newEventDto)
@@ -56,9 +66,38 @@ public class EventsController : ControllerBase
             createdEvent);
     }
 
+    // POST /events/{id}/book
+    [HttpPost("{id}/book")]
+    public async Task<IActionResult> CreateBooking(int id)
+    {
+        // Проверяем существование события
+        var existingEvent = _eventService.GetById(id);
+
+        if (existingEvent == null)
+            return NotFound();
+
+        // Создаём бронирование
+        var booking = await _bookingService.CreateBookingAsync(existingEvent.Id);
+
+        // Возвращаем 202 Accepted и ссылку на бронирование
+        return AcceptedAtAction(
+            nameof(BookingsController.GetBookingById),
+            "Bookings",
+            new { id = booking.Id },
+            new
+            {
+                booking.Id,
+                booking.EventId,
+                booking.Status,
+                booking.CreatedAt
+            });
+    }
+
     // PUT /events/{id}
     [HttpPut("{id}")]
-    public IActionResult Update(int id, [FromBody] UpdateEventDto updatedEventDto)
+    public IActionResult Update(
+        int id,
+        [FromBody] UpdateEventDto updatedEventDto)
     {
         var updatedEvent = new Event
         {

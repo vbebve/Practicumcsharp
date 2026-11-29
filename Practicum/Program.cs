@@ -8,6 +8,20 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+// Хранилище бронирований
+builder.Services.AddSingleton<
+    IBookingRepository,
+    InMemoryBookingRepository>();
+
+// Сервис бронирований
+builder.Services.AddScoped<
+    IBookingService,
+    BookingService>();
+
+// Фоновый сервис
+builder.Services.AddHostedService<
+    BookingBackgroundService>();
+
 // Регистрация сервиса
 builder.Services.AddSingleton<IEventService, EventService>();
 
