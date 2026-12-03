@@ -18,8 +18,8 @@ public class EventServiceTests
         {
             Title = title,
             Description = "Test description",
-            StartAt = startAt ?? new DateTime(2026, 11, 15),
-            EndAt = endAt ?? new DateTime(2026, 11, 16)
+            StartAt = startAt ?? DateTime.UtcNow ,
+            EndAt = endAt ?? DateTime.UtcNow.AddDays(2)
         };
     }
 
