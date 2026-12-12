@@ -1,8 +1,9 @@
 ﻿
 using Microsoft.AspNetCore.Mvc;
+using Practicum.DTOs;
+using Practicum.Exceptions;
 using Practicum.Interfaces;
 using Practicum.Models;
-using Practicum.DTOs;
 
 namespace Practicum.Controllers;
 
@@ -36,7 +37,7 @@ public class EventsController : ControllerBase
 
     // GET /events/{id}
     [HttpGet("{id}")]
-    public IActionResult GetById(int id)
+    public IActionResult GetById(Guid id)
     {
         var eventInfo = _eventService.GetById(id);
 
@@ -60,7 +61,7 @@ public class EventsController : ControllerBase
             EndAt = newEventDto.EndAt
         };
 
-        var createdEvent = _eventService.CreateEventAsync(newEvent);
+        var createdEvent = _eventService.CreateEvent(newEvent);
 
         return CreatedAtAction(
             nameof(GetById),
@@ -69,15 +70,16 @@ public class EventsController : ControllerBase
     }
 
     // POST /events/{id}/book
-    [HttpPost("{id}/book")]
-    public async Task<IActionResult> CreateBooking(int eventId, int? bookingSeats)
+    [HttpPost("{eventId:guid}/book")]
+    public async Task<IActionResult> CreateBooking(Guid eventId, int? bookingSeats)
     {
 
         // Создаём бронирование
-        var booking = await _bookingService.CreateBookingAsync(eventId);
+        try
+        {
+            var booking = await _bookingService.CreateBookingAsync(eventId);
 
-        // Возвращаем 202 Accepted и ссылку на бронирование
-        return AcceptedAtAction(
+            return AcceptedAtAction(
             nameof(BookingsController.GetBookingById),
             "Bookings",
             new { id = booking.Id },
@@ -88,12 +90,24 @@ public class EventsController : ControllerBase
                 booking.Status,
                 booking.CreatedAt
             });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (NoAvailableSeatsException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+
+        // Возвращаем 202 Accepted и ссылку на бронирование
+        
     }
 
     // PUT /events/{id}
     [HttpPut("{id}")]
     public IActionResult Update(
-        int id,
+        Guid id,
         [FromBody] UpdateEventDto updatedEventDto)
     {
         var updatedEvent = new Event
@@ -114,7 +128,7 @@ public class EventsController : ControllerBase
 
     // DELETE /events/{id}
     [HttpDelete("{id}")]
-    public IActionResult Delete(int id)
+    public IActionResult Delete(Guid id)
     {
         var result = _eventService.Delete(id);
 

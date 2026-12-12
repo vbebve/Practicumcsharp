@@ -5,7 +5,7 @@ namespace Practicum.Models;
 
 public class Event
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
 
     [Required(ErrorMessage = "Название обязательно")]
     public string Title { get; set; } = string.Empty;

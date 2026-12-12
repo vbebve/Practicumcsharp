@@ -19,6 +19,10 @@ namespace Practicum.Realizations
 
             return booking;
         }
+        public IEnumerable<Booking> GetAllBookings()
+        {
+            return _bookings.Values.ToArray();
+        }
 
         public List<Booking> GetPendingBookings()
         {

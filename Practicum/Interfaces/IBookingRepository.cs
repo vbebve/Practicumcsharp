@@ -10,6 +10,8 @@ namespace Practicum.Interfaces
 
         List<Booking> GetPendingBookings();
 
+        IEnumerable<Booking> GetAllBookings();
+
         void Update(Booking booking);
     }
 }

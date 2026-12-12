@@ -1,4 +1,6 @@
-﻿using Practicum.Interfaces;
+﻿using Microsoft.AspNetCore.Http.HttpResults;
+using Practicum.Exceptions;
+using Practicum.Interfaces;
 using Practicum.Models;
 
 namespace Practicum.Realizations
@@ -7,31 +9,42 @@ namespace Practicum.Realizations
     {
         private readonly IBookingRepository _repository;
         private readonly IEventService _eventService;
+        private readonly IEventRepository _eventRepository;
+
+        private readonly object _bookingLock = new();
 
         public BookingService(
             IBookingRepository repository,
-            IEventService eventService)
+            IEventService eventService,
+            IEventRepository eventRepository)
         {
             _repository = repository;
             _eventService = eventService;
+            _eventRepository = eventRepository;
         }
 
-        public Task<Booking> CreateBookingAsync(int eventId)
+        public Task<Booking> CreateBookingAsync(Guid eventId)
         {
-            var existingEvent = _eventService.GetById(eventId);
-
-            if (existingEvent == null)
-                throw new KeyNotFoundException(
-                    $"Event with ID {eventId} not found.");
-
-            var booking = new Booking
+            lock (_bookingLock)
             {
-                EventId = eventId
-            };
+                var existingEvent = _eventRepository.GetEvent(eventId);
 
-            _repository.Add(booking);
+                if (existingEvent == null)
+                    throw new KeyNotFoundException(
+                        $"Event with ID {eventId} not found.");
 
-            return Task.FromResult(booking);
+                if (!existingEvent.TryReserveSeats())
+                    throw new NoAvailableSeatsException();
+
+                var booking = new Booking
+                {
+                    EventId = eventId
+                };
+
+                _repository.Add(booking);
+
+                return Task.FromResult(booking);
+            }
         }
 
         public Task<Booking?> GetBookingByIdAsync(Guid bookingId)
@@ -39,6 +52,13 @@ namespace Practicum.Realizations
             var booking = _repository.GetById(bookingId);
 
             return Task.FromResult(booking);
+        }
+
+        public Task<IEnumerable<Booking>> GetAllBookingsAsync()
+        {
+            var bookings = _repository.GetAllBookings();
+
+            return Task.FromResult(bookings);
         }
 
         public Task ConfirmBookingAsync(Guid bookingId)

@@ -2,12 +2,16 @@
 using Practicum.Models;
 using Practicum.DTOs;
 using System.Collections.Concurrent;
+
 namespace Practicum.Realizations;
 
 public class EventService : IEventService
 {
-    private readonly ConcurrentQueue<Event> _events = new();
-
+    private readonly IEventRepository _eventRepository;
+    public EventService(IEventRepository eventRepository)
+    {
+        _eventRepository = eventRepository;
+    }
     private int _nextId = 0;
 
     public PaginatedResult<Event> GetAll(string? title, DateTime? startAt, DateTime? endAt, int page, int pageSize)
@@ -15,7 +19,7 @@ public class EventService : IEventService
         if (page < 1) page = 1;
         if (pageSize < 1) pageSize = 10;
 
-        var query = _events.AsEnumerable();
+        var query = _eventRepository.GetEvents();
 
 
         if (!string.IsNullOrWhiteSpace(title))
@@ -43,9 +47,9 @@ public class EventService : IEventService
         };
     }
 
-    public EventInfo? GetById(int id)
+    public EventInfo? GetById(Guid id)
     {
-        var existingEvent = _events.FirstOrDefault(e => e.Id == id);
+        var existingEvent = _eventRepository.GetEvent(id);
         if (existingEvent == null)
             return null;
 
@@ -62,16 +66,19 @@ public class EventService : IEventService
     }
 
 
-    public async Task<Event> CreateEventAsync(Event e)
+    public Event CreateEvent(Event e)
     {
-        
-        e.Id = Interlocked.Increment(ref _nextId);
-        _events.Enqueue(e);
+        e.Id = Guid.NewGuid();
+
+        var isAdded = _eventRepository.TryAdd(e);
+
+        if (!isAdded)
+            throw new InvalidOperationException("Не удалось создать событие.");
 
         return e;
     }
 
-    public bool Update(int id, Event e)
+    public bool Update(Guid id, Event e)
     {
         var existingEvent = GetById(id);
 
@@ -86,15 +93,8 @@ public class EventService : IEventService
         return true;
     }
 
-    public bool Delete(int id)
+    public bool Delete(Guid id)
     {
-        var existingEvent = _events.FirstOrDefault(e => e.Id == id);
-
-        if (existingEvent == null)
-            return false;
-
-        _events.TryDequeue(out existingEvent);
-
-        return true;
+       return _eventRepository.TryDelete(id);
     }
 }
