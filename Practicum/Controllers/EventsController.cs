@@ -38,12 +38,12 @@ public class EventsController : ControllerBase
     [HttpGet("{id}")]
     public IActionResult GetById(int id)
     {
-        var eventItem = _eventService.GetById(id);
+        var eventInfo = _eventService.GetById(id);
 
-        if (eventItem == null)
+        if (eventInfo == null)
             return NotFound();
 
-        return Ok(eventItem);
+        return Ok(eventInfo);
     }
 
     // POST /events
@@ -54,11 +54,13 @@ public class EventsController : ControllerBase
         {
             Title = newEventDto.Title,
             Description = newEventDto.Description,
+            TotalSeats = newEventDto.TotalSeats,
+            AvailableSeats = newEventDto.TotalSeats,
             StartAt = newEventDto.StartAt,
             EndAt = newEventDto.EndAt
         };
 
-        var createdEvent = _eventService.Add(newEvent);
+        var createdEvent = _eventService.CreateEventAsync(newEvent);
 
         return CreatedAtAction(
             nameof(GetById),
@@ -68,16 +70,11 @@ public class EventsController : ControllerBase
 
     // POST /events/{id}/book
     [HttpPost("{id}/book")]
-    public async Task<IActionResult> CreateBooking(int id)
+    public async Task<IActionResult> CreateBooking(int eventId, int? bookingSeats)
     {
-        // Проверяем существование события
-        var existingEvent = _eventService.GetById(id);
-
-        if (existingEvent == null)
-            return NotFound();
 
         // Создаём бронирование
-        var booking = await _bookingService.CreateBookingAsync(existingEvent.Id);
+        var booking = await _bookingService.CreateBookingAsync(eventId);
 
         // Возвращаем 202 Accepted и ссылку на бронирование
         return AcceptedAtAction(

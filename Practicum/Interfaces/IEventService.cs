@@ -7,9 +7,9 @@ public interface IEventService
 {
     PaginatedResult<Event> GetAll(string? title, DateTime? startAt, DateTime? endAt, int page, int pageSize);
 
-    Event? GetById(int id);
+    EventInfo GetById(int id);
 
-    Event Add(Event e);
+    Task <Event> CreateEventAsync(Event e);
 
     bool Update(int id, Event e);
 

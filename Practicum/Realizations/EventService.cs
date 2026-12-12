@@ -1,13 +1,14 @@
 ﻿using Practicum.Interfaces;
 using Practicum.Models;
 using Practicum.DTOs;
+using System.Collections.Concurrent;
 namespace Practicum.Realizations;
 
 public class EventService : IEventService
 {
-    private readonly List<Event> _events = new();
+    private readonly ConcurrentQueue<Event> _events = new();
 
-    private int _nextId = 1;
+    private int _nextId = 0;
 
     public PaginatedResult<Event> GetAll(string? title, DateTime? startAt, DateTime? endAt, int page, int pageSize)
     {
@@ -42,15 +43,30 @@ public class EventService : IEventService
         };
     }
 
-    public Event? GetById(int id)
+    public EventInfo? GetById(int id)
     {
-        return _events.FirstOrDefault(e => e.Id == id);
+        var existingEvent = _events.FirstOrDefault(e => e.Id == id);
+        if (existingEvent == null)
+            return null;
+
+        return new EventInfo
+        {
+            Id = existingEvent.Id,
+            Title = existingEvent.Title,
+            Description = existingEvent.Description,
+            TotalSeats = existingEvent.TotalSeats,
+            AvailableSeats = existingEvent.AvailableSeats,
+            StartAt = existingEvent.StartAt,
+            EndAt = existingEvent.EndAt
+        };
     }
 
-    public Event Add(Event e)
+
+    public async Task<Event> CreateEventAsync(Event e)
     {
-        e.Id = _nextId++;
-        _events.Add(e);
+        
+        e.Id = Interlocked.Increment(ref _nextId);
+        _events.Enqueue(e);
 
         return e;
     }
@@ -72,12 +88,12 @@ public class EventService : IEventService
 
     public bool Delete(int id)
     {
-        var existingEvent = GetById(id);
+        var existingEvent = _events.FirstOrDefault(e => e.Id == id);
 
         if (existingEvent == null)
             return false;
 
-        _events.Remove(existingEvent);
+        _events.TryDequeue(out existingEvent);
 
         return true;
     }
