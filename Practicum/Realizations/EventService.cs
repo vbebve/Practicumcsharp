@@ -80,7 +80,7 @@ public class EventService : IEventService
 
     public bool Update(Guid id, Event e)
     {
-        var existingEvent = GetById(id);
+        var existingEvent = _eventRepository.GetEvent(id);
 
         if (existingEvent == null)
             return false;

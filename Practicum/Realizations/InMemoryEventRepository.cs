@@ -29,7 +29,7 @@ namespace Practicum.Realizations
 
         public IEnumerable<Event> GetEvents()
         {
-            return _events.Values.ToArray();
+            return _events.Values.OrderBy(e => e.Title).ToArray();
         }
 
         public bool TryDelete(Guid id)
@@ -37,5 +37,15 @@ namespace Practicum.Realizations
             return _events.TryRemove(id, out _);
         }
 
+        public bool TryUpdate(Event eventItem)
+        {
+            if (!_events.TryGetValue(eventItem.Id, out var existingEvent))
+                return false;
+
+            return _events.TryUpdate(
+                eventItem.Id,
+                eventItem,
+                existingEvent);
+        }
     }
 }

@@ -10,5 +10,6 @@ namespace Practicum.Interfaces
         public IEnumerable<Event> GetEvents();
 
         bool TryDelete (Guid id);
+        bool TryUpdate (Event e);
     }
 }

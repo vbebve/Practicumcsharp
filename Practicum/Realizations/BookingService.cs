@@ -22,7 +22,8 @@ namespace Practicum.Realizations
             _eventService = eventService;
             _eventRepository = eventRepository;
         }
-
+       
+        //Создание брони
         public Task<Booking> CreateBookingAsync(Guid eventId)
         {
             lock (_bookingLock)
@@ -46,7 +47,7 @@ namespace Practicum.Realizations
                 return Task.FromResult(booking);
             }
         }
-
+        //Получение брони по ID
         public Task<Booking?> GetBookingByIdAsync(Guid bookingId)
         {
             var booking = _repository.GetById(bookingId);
@@ -54,6 +55,7 @@ namespace Practicum.Realizations
             return Task.FromResult(booking);
         }
 
+        //Получение всех броней
         public Task<IEnumerable<Booking>> GetAllBookingsAsync()
         {
             var bookings = _repository.GetAllBookings();
@@ -61,35 +63,35 @@ namespace Practicum.Realizations
             return Task.FromResult(bookings);
         }
 
-        public Task ConfirmBookingAsync(Guid bookingId)
-        {
-            var booking = GetExistingBooking(bookingId);
+        //public Task ConfirmBookingAsync(Guid bookingId)
+        //{
+        //    var booking = GetExistingBooking(bookingId);
 
-            booking.Status = BookingStatus.Confirmed;
-            booking.ProcessedAt = DateTime.UtcNow;
+        //    booking.Status = BookingStatus.Confirmed;
+        //    booking.ProcessedAt = DateTime.UtcNow;
 
-            _repository.Update(booking);
+        //    _repository.Update(booking);
 
-            return Task.CompletedTask;
-        }
+        //    return Task.CompletedTask;
+        //}
 
-        public Task RejectBookingAsync(Guid bookingId)
-        {
-            var booking = GetExistingBooking(bookingId);
+        //public Task RejectBookingAsync(Guid bookingId)
+        //{
+        //    var booking = GetExistingBooking(bookingId);
 
-            booking.Status = BookingStatus.Rejected;
-            booking.ProcessedAt = DateTime.UtcNow;
+        //    booking.Status = BookingStatus.Rejected;
+        //    booking.ProcessedAt = DateTime.UtcNow;
 
-            _repository.Update(booking);
+        //    _repository.Update(booking);
 
-            return Task.CompletedTask;
-        }
+        //    return Task.CompletedTask;
+        //}
 
-        private Booking GetExistingBooking(Guid bookingId)
-        {
-            return _repository.GetById(bookingId)
-                ?? throw new KeyNotFoundException(
-                    $"Booking with ID {bookingId} not found.");
-        }
+        //private Booking GetExistingBooking(Guid bookingId)
+        //{
+        //    return _repository.GetById(bookingId)
+        //        ?? throw new KeyNotFoundException(
+        //            $"Booking with ID {bookingId} not found.");
+        //}
     }
 }

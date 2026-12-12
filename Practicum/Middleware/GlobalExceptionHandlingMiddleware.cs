@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Practicum.Exceptions;
 using System.ComponentModel.DataAnnotations;
 
 public class GlobalExceptionHandlingMiddleware
@@ -60,6 +61,7 @@ public class GlobalExceptionHandlingMiddleware
             ArgumentException => StatusCodes.Status400BadRequest,
             UnauthorizedAccessException => StatusCodes.Status403Forbidden,
             KeyNotFoundException => StatusCodes.Status404NotFound,
+            NoAvailableSeatsException => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
         };
 }

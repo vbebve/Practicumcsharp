@@ -10,8 +10,8 @@ namespace Practicum.Interfaces
 
         Task <IEnumerable<Booking>> GetAllBookingsAsync();
 
-        Task ConfirmBookingAsync(Guid bookingId);
+        //Task ConfirmBookingAsync(Guid bookingId);
 
-        Task RejectBookingAsync(Guid bookingId);
+        //Task RejectBookingAsync(Guid bookingId);
     }
 }
