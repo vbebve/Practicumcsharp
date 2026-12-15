@@ -9,7 +9,7 @@ public interface IEventService
 
     EventInfo GetById(Guid id);
 
-    Event CreateEvent(Event e);
+    Event CreateEvent(CreateEventDto e);
 
     bool Update(Guid id, Event e);
 

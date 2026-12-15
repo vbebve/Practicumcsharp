@@ -8,8 +8,9 @@ public class CreateEventDto : IValidatableObject
     public string Title { get; set; } = string.Empty;
 
     public string? Description { get; set; }
+
     [Required (ErrorMessage = "Количество посадочных мест обязательно")]
-    public int TotalSeats { get; set; }
+    public int? TotalSeats { get; set; }
 
     public DateTime StartAt { get; set; }
 

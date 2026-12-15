@@ -66,16 +66,16 @@ public class EventService : IEventService
     }
 
 
-    public Event CreateEvent(Event e)
+    public Event CreateEvent(CreateEventDto newEvent)
     {
-        e.Id = Guid.NewGuid();
 
-        var isAdded = _eventRepository.TryAdd(e);
+        Event createdEvent = Event.Create(newEvent);
+        var isAdded = _eventRepository.TryAdd(createdEvent);
 
         if (!isAdded)
             throw new InvalidOperationException("Не удалось создать событие.");
 
-        return e;
+        return createdEvent;
     }
 
     public bool Update(Guid id, Event e)

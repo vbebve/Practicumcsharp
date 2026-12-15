@@ -51,17 +51,8 @@ public class EventsController : ControllerBase
     [HttpPost]
     public IActionResult Create([FromBody] CreateEventDto newEventDto)
     {
-        var newEvent = new Event
-        {
-            Title = newEventDto.Title,
-            Description = newEventDto.Description,
-            TotalSeats = newEventDto.TotalSeats,
-            AvailableSeats = newEventDto.TotalSeats,
-            StartAt = newEventDto.StartAt,
-            EndAt = newEventDto.EndAt
-        };
 
-        var createdEvent = _eventService.CreateEvent(newEvent);
+        var createdEvent = _eventService.CreateEvent(newEventDto);
 
         return CreatedAtAction(
             nameof(GetById),

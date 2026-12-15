@@ -8,10 +8,10 @@ namespace Practicum.Realizations
     public class BookingService : IBookingService
     {
         private readonly IBookingRepository _repository;
-        private readonly IEventService _eventService;
+
         private readonly IEventRepository _eventRepository;
 
-        private readonly object _bookingLock = new();
+        private static readonly object _bookingLock = new();
 
         public BookingService(
             IBookingRepository repository,
@@ -19,7 +19,6 @@ namespace Practicum.Realizations
             IEventRepository eventRepository)
         {
             _repository = repository;
-            _eventService = eventService;
             _eventRepository = eventRepository;
         }
        
@@ -63,35 +62,5 @@ namespace Practicum.Realizations
             return Task.FromResult(bookings);
         }
 
-        //public Task ConfirmBookingAsync(Guid bookingId)
-        //{
-        //    var booking = GetExistingBooking(bookingId);
-
-        //    booking.Status = BookingStatus.Confirmed;
-        //    booking.ProcessedAt = DateTime.UtcNow;
-
-        //    _repository.Update(booking);
-
-        //    return Task.CompletedTask;
-        //}
-
-        //public Task RejectBookingAsync(Guid bookingId)
-        //{
-        //    var booking = GetExistingBooking(bookingId);
-
-        //    booking.Status = BookingStatus.Rejected;
-        //    booking.ProcessedAt = DateTime.UtcNow;
-
-        //    _repository.Update(booking);
-
-        //    return Task.CompletedTask;
-        //}
-
-        //private Booking GetExistingBooking(Guid bookingId)
-        //{
-        //    return _repository.GetById(bookingId)
-        //        ?? throw new KeyNotFoundException(
-        //            $"Booking with ID {bookingId} not found.");
-        //}
     }
 }
