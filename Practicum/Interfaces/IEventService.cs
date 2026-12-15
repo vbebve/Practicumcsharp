@@ -7,11 +7,11 @@ public interface IEventService
 {
     PaginatedResult<Event> GetAll(string? title, DateTime? startAt, DateTime? endAt, int page, int pageSize);
 
-    Event? GetById(int id);
+    EventInfo GetById(Guid id);
 
-    Event Add(Event e);
+    Event CreateEvent(CreateEventDto e);
 
-    bool Update(int id, Event e);
+    bool Update(Guid id, Event e);
 
-    bool Delete(int id);
+    bool Delete(Guid id);
 }

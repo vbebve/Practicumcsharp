@@ -1,82 +1,173 @@
-﻿using Practicum.Interfaces;
+﻿
+using Practicum.Interfaces;
+using Practicum.Models;
 
-namespace Practicum.Realizations
+namespace Practicum.Realizations;
+
+public class BookingBackgroundService : BackgroundService
 {
-    public class BookingBackgroundService : BackgroundService
-    {
-        private readonly IBookingRepository _repository;
-        private readonly IServiceScopeFactory _scopeFactory;
-        private readonly ILogger<BookingBackgroundService> _logger;
+    private readonly IBookingRepository _bookingRepository;
+    private readonly IEventRepository _eventRepository;
+    private readonly ILogger<BookingBackgroundService> _logger;
 
-        public BookingBackgroundService(
-            IBookingRepository repository,
-            IServiceScopeFactory scopeFactory,
-            ILogger<BookingBackgroundService> logger)
+    private readonly SemaphoreSlim _processingSemaphore = new(1, 1);
+
+    public BookingBackgroundService(
+        IBookingRepository bookingRepository,
+        IEventRepository eventRepository,
+        ILogger<BookingBackgroundService> logger)
+    {
+        _bookingRepository = bookingRepository;
+        _eventRepository = eventRepository;
+        _logger = logger;
+    }
+
+    protected override async Task ExecuteAsync(
+        CancellationToken stoppingToken)
+    {
+        _logger.LogInformation(
+            "BookingBackgroundService запущен");
+
+        try
         {
-            _repository = repository;
-            _scopeFactory = scopeFactory;
-            _logger = logger;
+            while (!stoppingToken.IsCancellationRequested)
+            {
+                var pendingBookings =
+                    _bookingRepository.GetPendingBookings().ToList();
+
+                var tasks = pendingBookings.Select(
+                    booking => ProcessBookingAsync(booking, stoppingToken));
+
+                await Task.WhenAll(tasks);
+
+                await Task.Delay(
+                    TimeSpan.FromSeconds(1),
+                    stoppingToken);
+            }
+        }
+        catch (OperationCanceledException)
+            when (stoppingToken.IsCancellationRequested)
+        {
+            // Штатное завершение фонового сервиса
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Ошибка при обработке бронирований");
         }
 
-        protected override async Task ExecuteAsync(
-            CancellationToken stoppingToken)
+        _logger.LogInformation(
+            "BookingBackgroundService остановлен");
+    }
+
+    private async Task ProcessBookingAsync(
+        Booking booking,
+        CancellationToken stoppingToken)
+    {
+        try
         {
             _logger.LogInformation(
-                "BookingBackgroundService запущен");
+                "Начата обработка бронирования {BookingId}",
+                booking.Id);
+
+            // Имитация внешнего вызова.
+            // Выполняется до захвата семафора.
+            await Task.Delay(
+                TimeSpan.FromSeconds(2),
+                stoppingToken);
+
+            await _processingSemaphore.WaitAsync(stoppingToken);
 
             try
             {
-                while (!stoppingToken.IsCancellationRequested)
+                var eventItem =
+                    _eventRepository.GetEvent(booking.EventId);
+
+                // Событие было удалено
+                if (eventItem == null)
                 {
-                    var pendingBookings =
-                        _repository.GetPendingBookings();
+                    booking.Reject();
 
-                    foreach (var booking in pendingBookings)
-                    {
-                        stoppingToken.ThrowIfCancellationRequested();
+                    _bookingRepository.Update(booking);
 
-                        _logger.LogInformation(
-                            "Начата обработка бронирования {BookingId}",
-                            booking.Id);
+                    _logger.LogWarning(
+                        "Бронирование {BookingId} отклонено: событие {EventId} не найдено",
+                        booking.Id,
+                        booking.EventId);
 
-                        // Имитация обращения к внешней системе
-                        await Task.Delay(
-                            TimeSpan.FromSeconds(2),
-                            stoppingToken);
-
-                        // Получаем BookingService в отдельном DI scope
-                        using var scope = _scopeFactory.CreateScope();
-
-                        var bookingService = scope.ServiceProvider
-                            .GetRequiredService<IBookingService>();
-
-                        await bookingService.ConfirmBookingAsync(booking.Id);
-
-                        _logger.LogInformation(
-                            "Бронирование {BookingId} подтверждено",
-                            booking.Id);
-                    }
-
-                    // Пауза между проверками хранилища
-                    await Task.Delay(
-                        TimeSpan.FromSeconds(1),
-                        stoppingToken);
+                    return;
                 }
+
+                // Событие существует — подтверждаем бронь
+                booking.Confirm();
+
+                _bookingRepository.Update(booking);
+
+                _logger.LogInformation(
+                    "Бронирование {BookingId} подтверждено",
+                    booking.Id);
             }
-            catch (OperationCanceledException)
-                when (stoppingToken.IsCancellationRequested)
+            finally
             {
-                // Штатное завершение фонового сервиса
+                _processingSemaphore.Release();
             }
-            catch (Exception ex)
+        }
+        catch (OperationCanceledException)
+            when (stoppingToken.IsCancellationRequested)
+        {
+            _logger.LogInformation(
+                "Обработка бронирования {BookingId} отменена",
+                booking.Id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Ошибка при обработке бронирования {BookingId}",
+                booking.Id);
+
+            await RejectBookingAfterErrorAsync(booking);
+        }
+    }
+
+    private async Task RejectBookingAfterErrorAsync(Booking booking)
+    {
+        await _processingSemaphore.WaitAsync();
+
+        try
+        {
+            var eventItem =
+                _eventRepository.GetEvent(booking.EventId);
+
+            if (eventItem != null)
             {
-                _logger.LogError(
-                    ex,
-                    "Ошибка при обработке бронирований");
+                // Возвращаем зарезервированное место
+                eventItem.ReleaseSeats();
+
+                _eventRepository.TryUpdate(eventItem);
+            }
+            else
+            {
+                _logger.LogWarning(
+                    "Не удалось вернуть место: событие {EventId} уже удалено",
+                    booking.EventId);
             }
 
-            _logger.LogInformation(
-                "BookingBackgroundService остановлен");
+            booking.Reject();
+
+            _bookingRepository.Update(booking);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogCritical(
+                ex,
+                "Не удалось отклонить бронирование {BookingId} и восстановить состояние хранилищ",
+                booking.Id);
+        }
+        finally
+        {
+            _processingSemaphore.Release();
         }
     }
 }
