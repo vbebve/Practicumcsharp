@@ -1,4 +1,5 @@
 ﻿using Moq;
+using Practicum.DTOs;
 using Practicum.Interfaces;
 using Practicum.Models;
 using Practicum.Realizations;
@@ -19,18 +20,21 @@ public class EventServiceTests
     _service = new EventService(
     _eventRepository);
     }
-    
 
 
-    private static Event CreateTestEvent(
+
+
+    private static CreateEventDto CreateEventDtoTest(
         string title = "Test event",
         DateTime? startAt = null,
-        DateTime? endAt = null)
+        DateTime? endAt = null,
+        int totalSeats = 3)
     {
-        return new Event
+        return new CreateEventDto
         {
             Title = title,
             Description = "Test description",
+            TotalSeats = totalSeats,
             StartAt = startAt ?? DateTime.UtcNow ,
             EndAt = endAt ?? DateTime.UtcNow.AddDays(2)
         };
@@ -44,7 +48,7 @@ public class EventServiceTests
     public void Add_ValidEvent_ReturnsCreatedEventWithId()
     {
         // Arrange
-        var newEvent = CreateTestEvent();
+        var newEvent = CreateEventDtoTest();
 
         // Act
         var result = _service.CreateEvent(newEvent);
@@ -59,8 +63,8 @@ public class EventServiceTests
     public void GetAll_ReturnsAllEvents()
     {
         // Arrange
-        _service.CreateEvent(CreateTestEvent("Event 1"));
-        _service.CreateEvent(CreateTestEvent("Event 2"));
+        _service.CreateEvent(CreateEventDtoTest("Event 1"));
+        _service.CreateEvent(CreateEventDtoTest("Event 2"));
 
         // Act
         var result = _service.GetAll(null, null, null, 1, 10);
@@ -74,7 +78,7 @@ public class EventServiceTests
     public void GetById_ExistingId_ReturnsEvent()
     {
         // Arrange
-        var newEvent = _service.CreateEvent(CreateTestEvent());
+        var newEvent = _service.CreateEvent(CreateEventDtoTest());
 
         // Act
         var result = _service.GetById(newEvent.Id);
@@ -89,12 +93,14 @@ public class EventServiceTests
     public void Update_ExistingId_UpdatesEvent()
     {
         // Arrange
-        var existingEvent = _service.CreateEvent(CreateTestEvent());
+        var existingEvent = _service.CreateEvent(CreateEventDtoTest());
 
-        var updatedEvent = CreateTestEvent(
-            title: "Updated event",
-            startAt: new DateTime(2026, 12, 1),
-            endAt: new DateTime(2026, 12, 2));
+        var updatedEvent = new UpdateEventDto
+        {
+            Title = "Updated event",
+            StartAt = new DateTime(2026, 12, 1),
+            EndAt = new DateTime(2026, 12, 2)
+        };
 
         // Act
         var result = _service.Update(existingEvent.Id, updatedEvent);
@@ -114,7 +120,7 @@ public class EventServiceTests
     public void Delete_ExistingId_RemovesEvent()
     {
         // Arrange
-        var newEvent = _service.CreateEvent(CreateTestEvent());
+        var newEvent = _service.CreateEvent(CreateEventDtoTest());
 
         // Act
         var result = _service.Delete(newEvent.Id);
@@ -130,9 +136,9 @@ public class EventServiceTests
     public void GetAll_FilterByTitle_ReturnsMatchingEvents()
     {
         // Arrange
-        _service.CreateEvent(CreateTestEvent("C# Conference"));
-        _service.CreateEvent(CreateTestEvent("Java Conference"));
-        _service.CreateEvent(CreateTestEvent("Python Workshop"));
+        _service.CreateEvent(CreateEventDtoTest("C# Conference"));
+        _service.CreateEvent(CreateEventDtoTest("Java Conference"));
+        _service.CreateEvent(CreateEventDtoTest("Python Workshop"));
 
         // Act
         var result = _service.GetAll("conference", null, null, 1, 10);
@@ -151,12 +157,12 @@ public class EventServiceTests
     public void GetAll_FilterByStartDate_ReturnsMatchingEvents()
     {
         // Arrange
-        _service.CreateEvent(CreateTestEvent(
+        _service.CreateEvent(CreateEventDtoTest(
             "Event 1",
             new DateTime(2026, 11, 10),
             new DateTime(2026, 11, 11)));
 
-        _service.CreateEvent(CreateTestEvent(
+        _service.CreateEvent(CreateEventDtoTest(
             "Event 2",
             new DateTime(2026, 11, 20),
             new DateTime(2026, 11, 21)));
@@ -178,12 +184,12 @@ public class EventServiceTests
     public void GetAll_FilterByEndDate_ReturnsMatchingEvents()
     {
         // Arrange
-        _service.CreateEvent(CreateTestEvent(
+        _service.CreateEvent(CreateEventDtoTest(
             "Event 1",
             new DateTime(2026, 11, 10),
             new DateTime(2026, 11, 12)));
 
-        _service.CreateEvent(CreateTestEvent(
+        _service.CreateEvent(CreateEventDtoTest(
             "Event 2",
             new DateTime(2026, 11, 20),
             new DateTime(2026, 11, 22)));
@@ -205,17 +211,17 @@ public class EventServiceTests
     public void GetAll_CombinedFilters_ReturnsMatchingEvents()
     {
         // Arrange
-        _service.CreateEvent(CreateTestEvent(
+        _service.CreateEvent(CreateEventDtoTest(
             "C# Conference",
             new DateTime(2026, 11, 10),
             new DateTime(2026, 11, 12)));
 
-        _service.CreateEvent(CreateTestEvent(
+        _service.CreateEvent(CreateEventDtoTest(
             "C# Conference",
             new DateTime(2026, 11, 20),
             new DateTime(2026, 11, 22)));
 
-        _service.CreateEvent(CreateTestEvent(
+        _service.CreateEvent(CreateEventDtoTest(
             "Java Conference",
             new DateTime(2026, 11, 10),
             new DateTime(2026, 11, 12)));
@@ -241,7 +247,7 @@ public class EventServiceTests
         // Arrange
         for (int i = 1; i <= 5; i++)
         {
-            _service.CreateEvent(CreateTestEvent($"Event {i}"));
+            _service.CreateEvent(CreateEventDtoTest($"Event {i}"));
         }
 
         // Act
@@ -266,7 +272,7 @@ public class EventServiceTests
         // Arrange
         for (int i = 1; i <= 5; i++)
         {
-            _service.CreateEvent(CreateTestEvent($"Event {i}"));
+            _service.CreateEvent(CreateEventDtoTest($"Event {i}"));
         }
 
         // Act
@@ -297,7 +303,12 @@ public class EventServiceTests
     public void Update_NonExistingId_ReturnsFalse()
     {
         // Arrange
-        var updatedEvent = CreateTestEvent("Updated event");
+        var updatedEvent = new UpdateEventDto
+        {
+            Title = "Updated event",
+            StartAt = new DateTime(2026, 12, 1),
+            EndAt = new DateTime(2026, 12, 2)
+        }; ;
 
         // Act
         var result = _service.Update(new Guid(), updatedEvent);

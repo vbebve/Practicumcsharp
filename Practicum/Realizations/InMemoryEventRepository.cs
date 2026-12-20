@@ -14,10 +14,6 @@ namespace Practicum.Realizations
 
         public bool TryAdd(Event eventItem)
         {
-
-            if (eventItem.Id == Guid.Empty)
-                eventItem.Id = Guid.NewGuid();
-
             return _events.TryAdd(eventItem.Id, eventItem);
         }
 

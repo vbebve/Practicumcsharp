@@ -86,19 +86,9 @@ public class EventsController : ControllerBase
 
     // PUT /events/{id}
     [HttpPut("{id}")]
-    public IActionResult Update(
-        Guid id,
-        [FromBody] UpdateEventDto updatedEventDto)
+    public IActionResult Update(Guid id, [FromBody] UpdateEventDto updatedEventDto)
     {
-        var updatedEvent = new Event
-        {
-            Title = updatedEventDto.Title,
-            Description = updatedEventDto.Description,
-            StartAt = updatedEventDto.StartAt,
-            EndAt = updatedEventDto.EndAt
-        };
-
-        var result = _eventService.Update(id, updatedEvent);
+        var result = _eventService.Update(id, updatedEventDto);
 
         if (!result)
             return NotFound();

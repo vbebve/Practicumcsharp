@@ -1,11 +1,12 @@
 ﻿
 using Moq;
+using Practicum.DTOs;
 using Practicum.Exceptions;
 using Practicum.Interfaces;
 using Practicum.Models;
 using Practicum.Realizations;
-using Xunit;
 using System.Collections.Concurrent;
+using Xunit;
 
 namespace Practicum.Tests.Services;
 
@@ -32,14 +33,13 @@ public class BookingServiceTests
     // Вспомогательный метод создания события
     private Event CreateTestEvent(int totalSeats)
     {
-        var eventItem = new Event
+        var eventItem = Event.Create(new CreateEventDto
         {
             Title = "Test event",
             TotalSeats = totalSeats,
-            AvailableSeats = totalSeats,
             StartAt = DateTime.UtcNow.AddDays(1),
             EndAt = DateTime.UtcNow.AddDays(2)
-        };
+        });
 
         _eventRepository.TryAdd(eventItem);
 
@@ -222,43 +222,6 @@ public class BookingServiceTests
         Assert.NotNull(booking.ProcessedAt);
     }
 
-    //[Fact]
-    //public async Task ConfirmBookingAsync_ExistingBooking_ChangesStatusToConfirmed()
-    //{
-    //    // Arrange
-    //    var eventItem = CreateTestEvent(5);
-
-    //    var booking =
-    //        await _service.CreateBookingAsync(eventItem.Id);
-
-    //    // Act
-    //    await _service.ConfirmBookingAsync(booking.Id);
-
-    //    // Assert
-    //    Assert.Equal(BookingStatus.Confirmed, booking.Status);
-    //    Assert.NotNull(booking.ProcessedAt);
-
-    //    Assert.Same(
-    //        booking,
-    //        _bookingRepository.GetById(booking.Id));
-    //}
-
-    //[Fact]
-    //public async Task RejectBookingAsync_ExistingBooking_ChangesStatusToRejected()
-    //{
-    //    // Arrange
-    //    var eventItem = CreateTestEvent(5);
-
-    //    var booking =
-    //        await _service.CreateBookingAsync(eventItem.Id);
-
-    //    // Act
-    //    await _service.RejectBookingAsync(booking.Id);
-
-    //    // Assert
-    //    Assert.Equal(BookingStatus.Rejected, booking.Status);
-    //    Assert.NotNull(booking.ProcessedAt);
-    //}
 
     [Fact]
     public async Task RejectBooking_ReleasesSeat_AndAllowsNewBooking()

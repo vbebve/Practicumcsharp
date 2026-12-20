@@ -11,7 +11,7 @@ public interface IEventService
 
     Event CreateEvent(CreateEventDto e);
 
-    bool Update(Guid id, Event e);
+    bool Update(Guid id, UpdateEventDto uED);
 
     bool Delete(Guid id);
 }

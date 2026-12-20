@@ -12,7 +12,6 @@ public class EventService : IEventService
     {
         _eventRepository = eventRepository;
     }
-    private int _nextId = 0;
 
     public PaginatedResult<Event> GetAll(string? title, DateTime? startAt, DateTime? endAt, int page, int pageSize)
     {
@@ -43,7 +42,6 @@ public class EventService : IEventService
             Items = items,
             Page = page,
             PageSize = pageSize
-
         };
     }
 
@@ -78,19 +76,20 @@ public class EventService : IEventService
         return createdEvent;
     }
 
-    public bool Update(Guid id, Event e)
+    public bool Update(Guid id, UpdateEventDto updatedEventDto)
     {
         var existingEvent = _eventRepository.GetEvent(id);
 
         if (existingEvent == null)
             return false;
 
-        existingEvent.Title = e.Title;
-        existingEvent.Description = e.Description;
-        existingEvent.StartAt = e.StartAt;
-        existingEvent.EndAt = e.EndAt;
+        existingEvent.UpdateDetails(
+            updatedEventDto.Title,
+            updatedEventDto.Description,
+            updatedEventDto.StartAt,
+            updatedEventDto.EndAt);
 
-        return true;
+        return _eventRepository.TryUpdate(existingEvent);
     }
 
     public bool Delete(Guid id)
