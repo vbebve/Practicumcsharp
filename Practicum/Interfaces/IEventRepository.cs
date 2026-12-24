@@ -5,7 +5,7 @@ namespace Practicum.Interfaces
     {
         bool TryAdd (Event e);
 
-        Event GetEvent (Guid id);
+        Event? GetEvent (Guid id);
 
         public IEnumerable<Event> GetEvents();
 

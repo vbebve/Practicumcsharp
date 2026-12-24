@@ -1,7 +1,0 @@
-<Solution>
-  <Folder Name="/Элементы решения/">
-    <File Path="README.md" />
-  </Folder>
-  <Project Path="Practicum/Practicum.csproj" />
-  <Project Path="PracticumTests/PracticumTests.csproj" />
-</Solution>
