@@ -9,12 +9,20 @@ public class CreateEventDto : IValidatableObject
 
     public string? Description { get; set; }
 
+    [Required (ErrorMessage = "Количество посадочных мест обязательно")]
+    public int? TotalSeats { get; set; }
+
     public DateTime StartAt { get; set; }
 
     public DateTime EndAt { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (TotalSeats <= 0)
+            yield return new ValidationResult(
+                  "Количество мест должно быть больше нуля",
+                  new[] { nameof(TotalSeats) });
+
         if (StartAt == default)
             yield return new ValidationResult(
                 "Дата начала обязательна",

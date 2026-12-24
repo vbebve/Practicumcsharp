@@ -8,6 +8,11 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+// Хранилище событий
+builder.Services.AddSingleton<
+    IEventRepository,
+    InMemoryEventRepository>();
+
 // Хранилище бронирований
 builder.Services.AddSingleton<
     IBookingRepository,

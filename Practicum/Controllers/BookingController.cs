@@ -27,6 +27,12 @@ namespace Practicum.Controllers
 
 
         }
+        [HttpGet]
+        public async Task<IActionResult> GetAllBookings()
+        {
+            var bookings = await _bookingService.GetAllBookingsAsync();
 
+            return Ok(bookings);
+        }
     }
 }

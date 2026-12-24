@@ -1,20 +1,24 @@
 ﻿using Practicum.Interfaces;
 using Practicum.Models;
 using Practicum.DTOs;
+using System.Collections.Concurrent;
+
 namespace Practicum.Realizations;
 
 public class EventService : IEventService
 {
-    private readonly List<Event> _events = new();
-
-    private int _nextId = 1;
+    private readonly IEventRepository _eventRepository;
+    public EventService(IEventRepository eventRepository)
+    {
+        _eventRepository = eventRepository;
+    }
 
     public PaginatedResult<Event> GetAll(string? title, DateTime? startAt, DateTime? endAt, int page, int pageSize)
     {
         if (page < 1) page = 1;
         if (pageSize < 1) pageSize = 10;
 
-        var query = _events.AsEnumerable();
+        var query = _eventRepository.GetEvents();
 
 
         if (!string.IsNullOrWhiteSpace(title))
@@ -38,47 +42,58 @@ public class EventService : IEventService
             Items = items,
             Page = page,
             PageSize = pageSize
-
         };
     }
 
-    public Event? GetById(int id)
+    public EventInfo? GetById(Guid id)
     {
-        return _events.FirstOrDefault(e => e.Id == id);
+        var existingEvent = _eventRepository.GetEvent(id);
+        if (existingEvent == null)
+            return null;
+
+        return new EventInfo
+        {
+            Id = existingEvent.Id,
+            Title = existingEvent.Title,
+            Description = existingEvent.Description,
+            TotalSeats = existingEvent.TotalSeats,
+            AvailableSeats = existingEvent.AvailableSeats,
+            StartAt = existingEvent.StartAt,
+            EndAt = existingEvent.EndAt
+        };
     }
 
-    public Event Add(Event e)
-    {
-        e.Id = _nextId++;
-        _events.Add(e);
 
-        return e;
+    public Event CreateEvent(CreateEventDto newEvent)
+    {
+
+        Event createdEvent = Event.Create(newEvent);
+        var isAdded = _eventRepository.TryAdd(createdEvent);
+
+        if (!isAdded)
+            throw new InvalidOperationException("Не удалось создать событие.");
+
+        return createdEvent;
     }
 
-    public bool Update(int id, Event e)
+    public bool Update(Guid id, UpdateEventDto updatedEventDto)
     {
-        var existingEvent = GetById(id);
+        var existingEvent = _eventRepository.GetEvent(id);
 
         if (existingEvent == null)
             return false;
 
-        existingEvent.Title = e.Title;
-        existingEvent.Description = e.Description;
-        existingEvent.StartAt = e.StartAt;
-        existingEvent.EndAt = e.EndAt;
+        existingEvent.UpdateDetails(
+            updatedEventDto.Title,
+            updatedEventDto.Description,
+            updatedEventDto.StartAt,
+            updatedEventDto.EndAt);
 
-        return true;
+        return _eventRepository.TryUpdate(existingEvent);
     }
 
-    public bool Delete(int id)
+    public bool Delete(Guid id)
     {
-        var existingEvent = GetById(id);
-
-        if (existingEvent == null)
-            return false;
-
-        _events.Remove(existingEvent);
-
-        return true;
+       return _eventRepository.TryDelete(id);
     }
 }

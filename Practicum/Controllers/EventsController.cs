@@ -1,8 +1,9 @@
 ﻿
 using Microsoft.AspNetCore.Mvc;
+using Practicum.DTOs;
+using Practicum.Exceptions;
 using Practicum.Interfaces;
 using Practicum.Models;
-using Practicum.DTOs;
 
 namespace Practicum.Controllers;
 
@@ -36,29 +37,22 @@ public class EventsController : ControllerBase
 
     // GET /events/{id}
     [HttpGet("{id}")]
-    public IActionResult GetById(int id)
+    public IActionResult GetById(Guid id)
     {
-        var eventItem = _eventService.GetById(id);
+        var eventInfo = _eventService.GetById(id);
 
-        if (eventItem == null)
+        if (eventInfo == null)
             return NotFound();
 
-        return Ok(eventItem);
+        return Ok(eventInfo);
     }
 
     // POST /events
     [HttpPost]
     public IActionResult Create([FromBody] CreateEventDto newEventDto)
     {
-        var newEvent = new Event
-        {
-            Title = newEventDto.Title,
-            Description = newEventDto.Description,
-            StartAt = newEventDto.StartAt,
-            EndAt = newEventDto.EndAt
-        };
 
-        var createdEvent = _eventService.Add(newEvent);
+        var createdEvent = _eventService.CreateEvent(newEventDto);
 
         return CreatedAtAction(
             nameof(GetById),
@@ -67,19 +61,15 @@ public class EventsController : ControllerBase
     }
 
     // POST /events/{id}/book
-    [HttpPost("{id}/book")]
-    public async Task<IActionResult> CreateBooking(int id)
+    [HttpPost("{eventId:guid}/book")]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateBooking(Guid eventId, int? bookingSeats)
     {
-        // Проверяем существование события
-        var existingEvent = _eventService.GetById(id);
-
-        if (existingEvent == null)
-            return NotFound();
 
         // Создаём бронирование
-        var booking = await _bookingService.CreateBookingAsync(existingEvent.Id);
+        var booking = await _bookingService.CreateBookingAsync(eventId);
 
-        // Возвращаем 202 Accepted и ссылку на бронирование
         return AcceptedAtAction(
             nameof(BookingsController.GetBookingById),
             "Bookings",
@@ -91,23 +81,14 @@ public class EventsController : ControllerBase
                 booking.Status,
                 booking.CreatedAt
             });
+
     }
 
     // PUT /events/{id}
     [HttpPut("{id}")]
-    public IActionResult Update(
-        int id,
-        [FromBody] UpdateEventDto updatedEventDto)
+    public IActionResult Update(Guid id, [FromBody] UpdateEventDto updatedEventDto)
     {
-        var updatedEvent = new Event
-        {
-            Title = updatedEventDto.Title,
-            Description = updatedEventDto.Description,
-            StartAt = updatedEventDto.StartAt,
-            EndAt = updatedEventDto.EndAt
-        };
-
-        var result = _eventService.Update(id, updatedEvent);
+        var result = _eventService.Update(id, updatedEventDto);
 
         if (!result)
             return NotFound();
@@ -117,7 +98,7 @@ public class EventsController : ControllerBase
 
     // DELETE /events/{id}
     [HttpDelete("{id}")]
-    public IActionResult Delete(int id)
+    public IActionResult Delete(Guid id)
     {
         var result = _eventService.Delete(id);
 
